@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Employee Management - REST Client</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 25px;
+        }
+
+        .container {
+            max-width: 900px;
+            background: #fff;
+            padding: 25px;
+            margin: auto;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 15px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        .gender-group {
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin-right: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: black;
+            font-size: 14px;
+        }
+
+        button:nth-child(1) { background: #28a745; } /* Create */
+        button:nth-child(2) { background: #007bff; } /* Update */
+        button:nth-child(3) { background: #dc3545; } /* Delete */
+        button:nth-child(4) { background: #6c757d; } /* Reset */
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+            background: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        thead {
+            background: #007bff;
+            color: white;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+
+        tr:hover {
+            background: #f1f1f1;
+        }
+
+        a {
+            color: #007bff;
+            text-decoration: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Employee Management</h2>
+
+<div class="container">
+
+    <div class="form-group">
+        <label>Employee ID</label>
+        <input id="id" placeholder="Enter ID...">
+    </div>
+
+    <div class="form-group">
+        <label>Full Name</label>
+        <input id="name" placeholder="Enter full name...">
+    </div>
+
+    <div class="gender-group">
+        <label>Gender:</label><br>
+        <input type="radio" id="male" name="gender" checked> Male
+        <input type="radio" id="female" name="gender"> Female
+    </div>
+
+    <div class="form-group">
+        <label>Salary</label>
+        <input id="salary" type="number" placeholder="Enter salary...">
+    </div>
+
+    <button onclick="ctrl.create()">Create</button>
+    <button onclick="ctrl.update()">Update</button>
+    <button onclick="ctrl.delete()">Delete</button>
+    <button onclick="ctrl.reset()">Reset</button>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Id</th>
+            <th>Name</th>
+            <th>Gender</th>
+            <th>Salary</th>
+            <th>Edit</th>
+        </tr>
+        </thead>
+        <tbody id="list"></tbody>
+    </table>
+
+</div>
+
+<script>
+    const urlBase = "http://localhost:8080/Lab_7/employees";
+
+    var ctrl = {
+        setForm(employee) {
+            document.getElementById("id").value = employee.id;
+            document.getElementById("name").value = employee.name;
+            document.getElementById("salary").value = employee.salary;
+
+            if (employee.gender)
+                document.getElementById("male").checked = true;
+            else
+                document.getElementById("female").checked = true;
+        },
+
+        getForm() {
+            return {
+                id: document.getElementById("id").value,
+                name: document.getElementById("name").value,
+                gender: document.getElementById("male").checked,
+                salary: parseFloat(document.getElementById("salary").value)
+            };
+        },
+
+        fillToTable(employees) {
+            var rows = [];
+            employees.forEach(e => {
+                var row = `<tr>
+                    <td>${e.id}</td>
+                    <td>${e.name}</td>
+                    <td>${e.gender ? 'Male' : 'Female'}</td>
+                    <td>${e.salary}</td>
+                    <td><a onclick="ctrl.edit('${e.id}')">Edit</a></td>
+                </tr>`;
+                rows.push(row);
+            });
+            document.getElementById("list").innerHTML = rows.join('');
+        },
+
+        loadAll() {
+            fetch(urlBase)
+                .then(resp => resp.json())
+                .then(data => this.fillToTable(data));
+        },
+
+        create() {
+            let data = this.getForm();
+            fetch(urlBase, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(data)
+            })
+                .then(resp => resp.json())
+                .then(() => {
+                    this.loadAll();
+                    this.reset();
+                });
+        },
+
+        update() {
+            let data = this.getForm();
+            fetch(`${urlBase}/${data.id}`, {
+                method: "PUT",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(data)
+            })
+                .then(resp => resp.json())
+                .then(() => this.loadAll());
+        },
+
+        delete() {
+            let id = document.getElementById("id").value;
+            fetch(`${urlBase}/${id}`, {method: "DELETE"})
+                .then(resp => resp.json())
+                .then(() => {
+                    this.loadAll();
+                    this.reset();
+                });
+        },
+
+        reset() {
+            this.setForm({id: "", name: "", salary: 0, gender: true});
+        },
+
+        edit(id) {
+            fetch(`${urlBase}/${id}`)
+                .then(resp => resp.json())
+                .then(emp => this.setForm(emp));
+        }
+    };
+
+    ctrl.loadAll();
+</script>
+
+</body>
+</html>

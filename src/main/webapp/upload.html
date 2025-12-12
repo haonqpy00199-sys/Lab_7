@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Bài 2 - Upload File bằng AJAX</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(to right, #f1f8ff, #e3f2fd);
+            margin: 0;
+            padding: 40px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #0d47a1;
+            font-size: 28px;
+            margin-bottom: 30px;
+        }
+
+        .upload-box {
+            max-width: 500px;
+            margin: auto;
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.12);
+            text-align: center;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        input[type="file"] {
+            margin: 15px 0;
+            padding: 12px;
+            border: 2px dashed #90caf9;
+            border-radius: 10px;
+            width: 90%;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+
+        input[type="file"]:hover {
+            border-color: #42a5f5;
+            background: #e3f2fd;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: #1976d2;
+            border: none;
+            color: white;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 150px;
+            margin-top: 10px;
+            transition: 0.2s;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+        }
+
+        button:hover {
+            background: #0d47a1;
+            transform: translateY(-2px);
+        }
+
+        /* Preview Box */
+        .preview-box {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f4faff;
+            border-radius: 10px;
+            border: 1px solid #bbdefb;
+            display: none;
+            text-align: center;
+        }
+
+        .preview-box img {
+            max-width: 100%;
+            border-radius: 6px;
+            margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .result {
+            margin-top: 20px;
+            font-weight: bold;
+            color: #1a237e;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Upload File bằng AJAX (Fetch API)</h2>
+
+<div class="upload-box">
+    <input type="file" id="fileInput" onchange="previewFile()">
+
+    <div class="preview-box" id="previewBox">
+        <p><strong>Preview:</strong></p>
+        <img id="previewImg">
+    </div>
+
+    <button onclick="upload()">Upload</button>
+
+    <div class="result" id="result"></div>
+</div>
+
+<script>
+    // Hiển thị preview hình ảnh
+    function previewFile() {
+        let file = document.getElementById("fileInput").files[0];
+        let previewBox = document.getElementById("previewBox");
+        let previewImg = document.getElementById("previewImg");
+
+        if (file && file.type.startsWith("image/")) {
+            previewBox.style.display = "block";
+            previewImg.src = URL.createObjectURL(file);
+        } else {
+            previewBox.style.display = "none";
+        }
+    }
+
+    // Gửi file lên server
+    function upload() {
+        let file = document.getElementById("fileInput").files[0];
+        if (!file) {
+            alert("Vui lòng chọn file!");
+            return;
+        }
+
+        let formData = new FormData();
+        formData.append("file", file);
+
+        fetch("http://localhost:8080/Lab_7/upload", {
+            method: "POST",
+            body: formData
+        })
+        .then(resp => resp.json())
+        .then(data => {
+            console.log("Kết quả từ server:", data);
+            document.getElementById("result").innerText =
+                "Uploaded: " + (data.filename || "Thành công!");
+        })
+        .catch(err => {
+            document.getElementById("result").innerText = "Lỗi upload!";
+        });
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Employee Management - REST Client</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(to right, #e3f2fd, #f8fbff);
+            margin: 0;
+            padding: 20px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #0d47a1;
+            margin-bottom: 25px;
+            font-size: 30px;
+        }
+
+        .container {
+            max-width: 900px;
+            background: #fff;
+            padding: 30px;
+            margin: auto;
+            border-radius: 12px;
+            box-shadow: 0 6px 25px rgba(0,0,0,0.12);
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Form layout đẹp */
+        .form-row {
+            display: flex;
+            gap: 20px;
+        }
+        .form-row .form-group {
+            flex: 1;
+        }
+
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            margin-top: 5px;
+            border: 1px solid #b0bec5;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: 0.2s;
+        }
+
+        input[type="text"]:focus, input[type="number"]:focus {
+            border-color: #1976d2;
+            box-shadow: 0 0 6px rgba(25,118,210,0.4);
+        }
+
+        label {
+            font-weight: 600;
+            color: #37474f;
+        }
+
+        /* Gender đẹp */
+        .gender-group {
+            margin: 15px 0;
+            font-weight: 600;
+        }
+
+        .gender-group input {
+            transform: scale(1.2);
+            margin-right: 5px;
+        }
+
+        /* Nút đẹp */
+        button {
+            padding: 12px 20px;
+            margin-right: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            transition: 0.2s;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+        }
+
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        button:nth-child(1) { background: #2ecc71; } /* Create */
+        button:nth-child(2) { background: #3498db; } /* Update */
+        button:nth-child(3) { background: #e74c3c; } /* Delete */
+        button:nth-child(4) { background: #95a5a6; } /* Reset */
+
+        /* Table đẹp */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        thead {
+            background: #1976d2;
+            color: white;
+            font-size: 16px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: center;
+            border-bottom: 1px solid #eeeeee;
+            font-size: 15px;
+        }
+
+        tr:hover {
+            background: #f1f8ff;
+        }
+
+        a {
+            color: #1976d2;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        a:hover {
+            text-decoration: underline;
+            color: #0d47a1;
+        }
+    </style>
+</head>
+<body>
+
+<h2>EMPLOYEE MANAGEMENT</h2>
+
+<div class="container">
+
+    <div class="form-row">
+        <div class="form-group">
+            <label>Employee ID</label>
+            <input id="id" placeholder="Enter ID...">
+        </div>
+
+        <div class="form-group">
+            <label>Full Name</label>
+            <input id="name" placeholder="Enter full name...">
+        </div>
+    </div>
+
+    <div class="gender-group">
+        <label>Gender:</label><br>
+        <input type="radio" id="male" name="gender" checked> Male
+        &nbsp;&nbsp;&nbsp;
+        <input type="radio" id="female" name="gender"> Female
+    </div>
+
+    <div class="form-group">
+        <label>Salary</label>
+        <input id="salary" type="number" placeholder="Enter salary...">
+    </div>
+
+    <button onclick="ctrl.create()">Create</button>
+    <button onclick="ctrl.update()">Update</button>
+    <button onclick="ctrl.delete()">Delete</button>
+    <button onclick="ctrl.reset()">Reset</button>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Id</th>
+            <th>Name</th>
+            <th>Gender</th>
+            <th>Salary</th>
+            <th>Edit</th>
+        </tr>
+        </thead>
+        <tbody id="list"></tbody>
+    </table>
+
+</div>
+
+<script>
+    const urlBase = "http://localhost:8080/Lab_7/employees";
+
+    var ctrl = {
+        setForm(employee) {
+            document.getElementById("id").value = employee.id;
+            document.getElementById("name").value = employee.name;
+            document.getElementById("salary").value = employee.salary;
+
+            if (employee.gender)
+                document.getElementById("male").checked = true;
+            else
+                document.getElementById("female").checked = true;
+        },
+
+        getForm() {
+            return {
+                id: document.getElementById("id").value,
+                name: document.getElementById("name").value,
+                gender: document.getElementById("male").checked,
+                salary: parseFloat(document.getElementById("salary").value)
+            };
+        },
+
+        fillToTable(employees) {
+            var rows = [];
+            employees.forEach(e => {
+                var row = `<tr>
+                    <td>${e.id}</td>
+                    <td>${e.name}</td>
+                    <td>${e.gender ? 'Male' : 'Female'}</td>
+                    <td>${e.salary}</td>
+                    <td><a onclick="ctrl.edit('${e.id}')">Edit</a></td>
+                </tr>`;
+                rows.push(row);
+            });
+            document.getElementById("list").innerHTML = rows.join('');
+        },
+
+        loadAll() {
+            fetch(urlBase)
+                .then(resp => resp.json())
+                .then(data => this.fillToTable(data));
+        },
+
+        create() {
+            let data = this.getForm();
+            fetch(urlBase, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(data)
+            })
+                .then(resp => resp.json())
+                .then(() => {
+                    this.loadAll();
+                    this.reset();
+                });
+        },
+
+        update() {
+            let data = this.getForm();
+            fetch(`${urlBase}/${data.id}`, {
+                method: "PUT",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(data)
+            })
+                .then(resp => resp.json())
+                .then(() => this.loadAll());
+        },
+
+        delete() {
+            let id = document.getElementById("id").value;
+            fetch(`${urlBase}/${id}`, {method: "DELETE"})
+                .then(resp => resp.json())
+                .then(() => {
+                    this.loadAll();
+                    this.reset();
+                });
+        },
+
+        reset() {
+            this.setForm({id: "", name: "", salary: 0, gender: true});
+        },
+
+        edit(id) {
+            fetch(`${urlBase}/${id}`)
+                .then(resp => resp.json())
+                .then(emp => this.setForm(emp));
+        }
+    };
+
+    ctrl.loadAll();
+</script>
+
+</body>
+</html>
